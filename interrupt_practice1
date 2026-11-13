@@ -1,0 +1,39 @@
+#define F_CPU 1000000UL
+#include <avr/io.h>
+#include <util/delay.h>
+#include <avr/interrupt.h>
+
+ISR(INT0_vect){
+	PORTC ^= (1<<PC2);
+	_delay_ms(2500);
+}
+
+ISR(INT1_vect){
+	PORTC ^= (1<<PC3);
+	_delay_ms(2500);
+}
+
+
+main(void){
+	DDRC=0xFF; // define all port C as outputs
+	DDRD=0x00; //define all port D as inputs
+	PORTC=0x00; // all initially with low voltage
+	
+	PORTD |= (1<<PD2) | (1<<PD3); //enable pull up (initially high) 
+	
+	GICR |= ((1<<INT1) | (1<<INT0)); //enable external interrupt pins
+	MCUCR |= (1<<ISC00) | (1<<ISC10); //enable any trigger edge as an interrupt request for both
+	
+	sei();
+	
+	while(1){
+		PORTC |= (1<<PC0);
+		PORTC &= ~(1<<PC1);
+		_delay_ms(250); //turn on led 1 and led 2 off then;
+		
+		PORTC |= (1<<PC1);
+		PORTC &= ~(1<<PC0);
+		_delay_ms(250); //turn on led 2 and led 1 off then;
+	}
+	
+}
