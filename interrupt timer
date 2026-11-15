@@ -1,0 +1,55 @@
+#define F_CPU 1000000UL
+#include <avr/io.h>
+#include <avr/interrupt.h>
+
+ void delay(int value){
+	TCNT0=0; //reset after every function call
+	for(int i=0 ;i<value ;i++){ //loop from 0 till given value of delay
+		while(!(TIFR & (1<<OCF0))); //keep looping as long as the flag hasn't been reached 
+		TIFR |= (1<<OCF0); //clear flag 
+	}
+}
+
+ISR(TIMER2_COMP_vect){
+	PORTA |= (1<<PA1); //open PA1 for 5 seconds
+	delay(5000);
+	PORTA &= ~(1<<PA1);//turn off after
+	
+	TCNT2=0; //reset count
+	TIFR |= (1<<OCF2);//clear flag 
+}
+
+int main(void){
+	
+	DDRA=0xFF;
+	PORTA=0x00;
+	
+	
+	//Timer0 Implementation:
+	
+	TCNT0=0; //starting timer count initially from 0
+	TCCR0 |= ((1<<CS01) | (1<<CS00)); //define as internal clock and prescalar of 64;
+	TCCR0 |= (1<<WGM01); //define as CTC counting mode
+	OCR0=15; //compare match till 15 counts (max)
+	
+	//
+	DDRB=0xFF; //define all port B as outputs
+	PORTB=0x00; //all initially low
+	
+	//Timer2 Implementation:
+	TCNT2=0; //start count from 0 initially
+	TCCR2 |= (1<<CS22); //define internal clk and prescalar 
+	TCCR2 |= (1<<WGM21); //define CTC counting mode
+	OCR2 = 155; //max count value for CTC
+	TIMSK |= (1<<OCIE2); //interrupt enables when timer matches CTC (OCFn in TIFR also =1)
+	
+	sei(); //global interrupt for that as soon as interrupt request happens the ISR is executed
+	
+	
+	while(1){
+		PORTB |= ((1<<PB0) | (1<<PB1));
+		delay(1000);
+		PORTB &= ~((1<<PB0) | (1<<PB1));
+		delay(1000);
+	}
+}
