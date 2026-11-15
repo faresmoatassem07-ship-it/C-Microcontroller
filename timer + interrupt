@@ -1,0 +1,42 @@
+#define F_CPU 1000000UL
+#include <avr/io.h>
+#include <avr/interrupt.h>
+#include <util/delay.h>
+
+ISR(INT0_vect){
+	
+	PORTB &= ~(1<<PB0); //turn of PB0 
+	PORTB |= (1<<PB1); //turn of PB1
+	
+	while (!(PIND & (1<<PD2)));  // Keep PB1 ON while button is held LOW
+	PORTB &= ~(1<<PB1);          // Turn OFF PB1 when released
+	
+}
+
+int main(void){
+	DDRB = 0xFF; //define all port B as outputs
+	DDRD = 0x00; //define all pots D as inputs
+	PORTB |= (1<<PB0); //PB0 pin high initially
+	PORTB &= ~(1<<PB1); //PB1 pin low initially
+	PORTD |= (1<<PD2); //enable pull up resistor
+	
+	//Timer0:
+	TCNT0 = 0x00; //counter register intially starts from 0 (default);
+	TCCR0 |= ((1<<CS00)| (1<<CS01)); //define as internal clk , prescalar of 64 
+	TCCR0 |= (1<<WGM01); //define as CTC counting mode ;
+	OCR0 = 155; //CTC mac count value;
+	
+	
+	//interrupt:
+	GICR |= (1<<6); //initialize INT0 and interrupt pin 
+	MCUCR |= (1<<ISC01); //define interrupt when falling edge triggered since we used pull up resistor
+	
+	sei();
+	while(1){
+		if (TIFR & (1<<OCF0)){ //check whether OCF0=1 (CTC reached)
+			PORTB ^= (1<<PB0); //toggle PB0 pin
+			TIFR |= (1 << OCF0); // Clear OCF0 flag by writing logic 1
+		}
+	}
+	
+}
