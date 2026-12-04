@@ -1,0 +1,23 @@
+//in this question we will control the intensity of LED using duty cycle , by changing ocr0 values so that higher ocr0 gives us a larger ON time to duty cycle ratio increases
+#define F_CPU 1000000UL
+#include <avr/io.h>
+#include <util/delay.h>
+
+int main(void){
+	DDRB |= (1<<PB3); //configure output compare pin as output
+	PORTB |= (1<<PB3); //initialize as active HIGH 
+	TCCR0 |= (1<<CS01); //64-prescalar
+	TCCR0 |= ((1<<WGM00)|(1<<WGM01)); //fast PWM mode
+	TCCR0 |= (1<<COM01); //non inverting mode (clear when TCNT0 == OCR0)
+	
+	const int Maxbits=256;
+	OCR0=0;
+	while(1){
+	for(int i=0 ; i<Maxbits ; i++){
+		OCR0++;
+		_delay_ms(100);
+	}
+	
+	}
+}
+
