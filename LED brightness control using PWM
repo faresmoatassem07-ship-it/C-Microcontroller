@@ -10,14 +10,20 @@ int main(void){
 	TCCR0 |= ((1<<WGM00)|(1<<WGM01)); //fast PWM mode
 	TCCR0 |= (1<<COM01); //non inverting mode (clear when TCNT0 == OCR0)
 	
-	const int Maxbits=256;
-	OCR0=0;
+	const int Maxbits=255;
 	while(1){
-	for(int i=0 ; i<Maxbits ; i++){
+	OCR0=0;
+	// 1. From min(0) to max(255)
+	for(int i=0 ; i<Maxbits ; i++){ // from min to max
 		OCR0++;
 		_delay_ms(100);
 	}
-	
+	OCR0=Maxbits;
+	// 1. From maximum (255) to minimum (0)
+	for(int i=0 ; i<Maxbits ; i++){
+		OCR0--;
+		_delay_ms(100);
+	}
 	}
 }
 
