@@ -1,0 +1,64 @@
+#define F_CPU 8000000UL
+#include <avr/io.h>
+#include <avr/interrupt.h>
+#include <util/delay.h>
+
+volatile uint8_t InterruptFlag=0;
+volatile uint8_t Level=0;
+ISR (INT0_vect){ //when falling edge occurs on INT0 pin execute the following:
+	if(InterruptFlag==0){
+		InterruptFlag=1;
+	}
+	while(InterruptFlag==1){
+		if(Level==0){ //Level0:
+		Level++;
+		OCR0 = 0; //first level 0% duty
+	}
+	
+	else if(Level==1){ //level1:
+		Level++;
+		OCR0 = 77; //30% duty
+	}
+	else if(Level==2){ //level2
+		Level++;
+		OCR0 = 153; //60% duty	
+	}
+	else if(Level ==3){ //level3
+		Level++;
+		OCRO=255; //100% duty
+		PORTB |= (1<<PB0) ; //PB0 now on
+	}
+	else {                            // Level 3 -> wrap to Level 0 (0%)
+		Level = 0;
+		OCR0 = 0;
+	}
+	_delay_ms(200);
+	InterruptFlag=0; //now flag is reset
+	}
+	PORTB &= ~(1<<PB0); //led now off
+}
+
+
+int main(void){
+	//pins configuration:
+	DDRD &= ~(1<<PD2); //configure PD2 button as input
+	PORTD |= (1<<PD2); //initialize Pull Up
+	DDRB |= ((1<<PB3)|(1<<PB0)); //configure output compare pin as output and led pin
+	PORTB |= (1<<PB3); //intialize non-inverting mode (high initially)
+	
+	//timer configuration:
+	TCCR0 |= (1<<CS01); //8 prescalar
+	TCCR0 |= ((1<<WGM01)|(1<<WGM00)); //Fast pwm
+	TCCR0 |= (1<<COM01); //non inverting mode;
+	
+	//external interrupt configuration:
+	GICR |= (1<<INT0); //enable INT0 pin as external interrupt
+	MCUCR |= (1<<ISC01); //enable interrupt trigger at falling edge
+	
+	sei(); //global interrupt 
+	
+	while(1);
+	
+}
+		
+
